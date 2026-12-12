@@ -10,6 +10,7 @@ import { DefaultLayout } from '@/components/layouts/DefaultLayout'
 import ObservabilityLayout from '@/components/layouts/ObservabilityLayout/ObservabilityLayout'
 import ProductEmptyState from '@/components/to-be-cleaned/ProductEmptyState'
 import { useContentQuery } from '@/data/content/content-query'
+import { useEnabledFeaturesOverrideQuery } from '@/data/misc/enabled-features-override-query'
 import {
   FGA_PERMISSIONS,
   useAsyncCheckUserContentPermissions,
@@ -25,6 +26,10 @@ export const UserReportPage: NextPageWithLayout = () => {
   const { hasLoaded: flagsLoaded } = useFeatureFlags()
   const overviewFlag = useFlag('observabilityOverview')
   const logsEnabled = useIsFeatureEnabled('logs:all')
+  // Self-hosted reads `logs:all` from the server's overrides; until they load it reads as
+  // enabled, which would mount the overview (and query logs) in a deployment without logs.
+  const { isPending: isLoadingFeatureOverrides } = useEnabledFeaturesOverrideQuery()
+  const isWaitingForSelfHostedFeatures = !IS_PLATFORM && isLoadingFeatureOverrides
   const showOverview = IS_PLATFORM ? overviewFlag : logsEnabled
   const [showCreateReportModal, setShowCreateReportModal] = useQueryState(
     'newReport',
@@ -63,10 +68,12 @@ export const UserReportPage: NextPageWithLayout = () => {
 
   // Self-hosted without log analytics: the log-backed overview and reports have nothing to show,
   // so open Query performance, which reads the database itself.
-  const selfHostedWithoutLogs = !IS_PLATFORM && !showOverview
+  const selfHostedWithoutLogs = !IS_PLATFORM && !isWaitingForSelfHostedFeatures && !showOverview
   useEffect(() => {
     if (selfHostedWithoutLogs) router.replace(`/project/${ref}/observability/query-performance`)
   }, [selfHostedWithoutLogs, router, ref])
+
+  if (isWaitingForSelfHostedFeatures) return <LogoLoader />
 
   // Self-hosted has no feature flags or saved reports to wait for.
   if (!IS_PLATFORM && showOverview) {
