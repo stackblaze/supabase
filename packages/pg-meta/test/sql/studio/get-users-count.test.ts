@@ -256,3 +256,24 @@ withTestDatabase('handles SAML provider filtering', async ({ executeQuery }) => 
   const result = await executeQuery<Array<{ count: number }>>(samlSql)
   expect(result[0].count).toBe(2)
 })
+
+withTestDatabase(
+  'counts a small, never-analyzed users table exactly without forceExactCount',
+  async ({ executeQuery }) => {
+    await executeQuery(`
+    INSERT INTO auth.users (id, email, instance_id, created_at)
+    VALUES ('${randomUUID()}', 'only@supabase.io', '00000000-0000-0000-0000-000000000000', NOW())
+  `)
+
+    const [{ estimate }] = await executeQuery<Array<{ estimate: number }>>(
+      `select reltuples as estimate from pg_class where oid = 'auth.users'::regclass`
+    )
+    expect(estimate).toBe(-1)
+
+    const result = await executeQuery<Array<{ count: number; is_estimate: boolean }>>(
+      getUsersCountSQL({})
+    )
+    expect(result[0].count).toBe(1)
+    expect(result[0].is_estimate).toBe(false)
+  }
+)

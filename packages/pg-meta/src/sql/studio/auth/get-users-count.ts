@@ -1,9 +1,15 @@
 import { joinSqlFragments, literal, safeSql, type SafeSqlFragment } from '../../../pg-format'
-import { COUNT_ESTIMATE_SQL, THRESHOLD_COUNT } from '../database/get-count-estimate'
+import {
+  COUNT_ESTIMATE_SQL,
+  THRESHOLD_COUNT,
+  THRESHOLD_ESTIMATE_BYTES,
+} from '../database/get-count-estimate'
 import { prefixToUUID, stringRange } from './get-users-common'
 import type { OptimizedSearchColumns } from './get-users-types'
 
-export const USERS_COUNT_ESTIMATE_SQL = safeSql`select reltuples as estimate from pg_class where oid = 'auth.users'::regclass`
+// reltuples is -1 until auth.users is first vacuumed/analyzed, which on a new, small
+// project can take a long time; the heap size tells a small table from a bulk-loaded one.
+export const USERS_COUNT_ESTIMATE_SQL = safeSql`select reltuples as estimate, pg_relation_size(oid) as bytes from pg_class where oid = 'auth.users'::regclass`
 
 export const getUsersCountSQL = ({
   filter,
@@ -103,11 +109,11 @@ export const getUsersCountSQL = ({
 with approximation as (${USERS_COUNT_ESTIMATE_SQL})
 select 
   case 
-    when estimate = -1 then (select pg_temp.count_estimate(${escapedSelectSql}))::int
+    when estimate = -1 and bytes > ${literal(THRESHOLD_ESTIMATE_BYTES)} then (select pg_temp.count_estimate(${escapedSelectSql}))::int
     when estimate > ${literal(THRESHOLD_COUNT)} then ${conditions.length > 0 ? safeSql`(select pg_temp.count_estimate(${escapedSelectSql}))::int` : safeSql`estimate::int`}
     else (${countBaseSql})
   end as count,
-  estimate = -1 or estimate > ${literal(THRESHOLD_COUNT)} as is_estimate
+  (estimate = -1 and bytes > ${literal(THRESHOLD_ESTIMATE_BYTES)}) or estimate > ${literal(THRESHOLD_COUNT)} as is_estimate
 from approximation`
 
     return sql
