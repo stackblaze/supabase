@@ -5,7 +5,8 @@
  * STUDIO_SELF_HOSTED_LOGIN=true. The identity is either the gateway's
  * dashboard credential (DASHBOARD_USERNAME / DASHBOARD_PASSWORD) or an Auth
  * user flagged as a Studio admin (see auth-provider.ts). Web Crypto only, so
- * the same code runs in API routes and in the request middleware.
+ * the same code runs in API routes and in the request middleware. Failed
+ * sign-ins back off per IP and per account (sign-in-rate-limit.ts).
  */
 export const SESSION_COOKIE = 'sb_studio_session'
 export const SESSION_TTL_SECONDS = 12 * 60 * 60
