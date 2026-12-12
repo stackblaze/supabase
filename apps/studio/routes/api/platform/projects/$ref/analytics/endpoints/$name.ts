@@ -4,7 +4,7 @@ import { NextApiRequest, NextApiResponse } from 'next'
 
 import { toWebHandler } from '@/compat/next/api'
 import { apiWrapper } from '@/lib/api/apiWrapper'
-import { retrieveAnalyticsData } from '@/lib/api/self-hosted/logs'
+import { analyticsConfigured, retrieveAnalyticsData } from '@/lib/api/self-hosted/logs'
 import { retrieveServiceHealth } from '@/lib/api/self-hosted/service-health'
 
 const nextHandler = (req: NextApiRequest, res: NextApiResponse) => apiWrapper(req, res, handler)
@@ -22,6 +22,12 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       assert(typeof name === 'string', 'Invalid or missing name parameter')
 
       // `service-health` only exists on the platform; self-hosted builds it from the logs.
+      // Without log analytics (a zone with no Logflare) there is nothing to build it from:
+      // say so, and the Observability overview shows it as not available.
+      if (name === 'service-health' && !analyticsConfigured()) {
+        return res.status(200).json({ result: [], unavailable: true })
+      }
+
       const { data, error } =
         name === 'service-health'
           ? await retrieveServiceHealth({ params, projectRef: ref })

@@ -20,7 +20,7 @@ import { IdentityProviderIcon } from '@/components/ui/ProviderIcon'
 import { useCustomContent } from '@/hooks/custom-content/useCustomContent'
 import { useInboundBranding } from '@/hooks/misc/useInboundBranding'
 import { useIsFeatureEnabled } from '@/hooks/misc/useIsFeatureEnabled'
-import { BASE_PATH, DOCS_URL } from '@/lib/constants'
+import { BASE_PATH, DOCS_URL, IS_PLATFORM } from '@/lib/constants'
 import { getProviderDisplay } from '@/lib/external-identity-providers'
 import { auth, buildPathWithParams, getReturnToPath } from '@/lib/gotrue'
 
@@ -30,6 +30,25 @@ type Quote = {
   handle: string
   img_url: string
 }
+
+// Self-hosted sign-in shows what Studio does instead of the hosted dashboard's
+// testimonials, which quote real people (handles and avatars from supabase.com).
+const SELF_HOSTED_HIGHLIGHTS = [
+  'Table and SQL editors for your Postgres database',
+  'Auth users, Storage buckets and Edge Functions',
+  'Backups, API keys and settings for this project',
+]
+
+const SelfHostedHighlights = () => (
+  <div className="flex flex-col gap-6 max-w-lg">
+    <p className="text-3xl">Your Supabase project, in one dashboard.</p>
+    <ul className="flex flex-col gap-2 text-foreground-light">
+      {SELF_HOSTED_HIGHLIGHTS.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
+  </div>
+)
 
 type SignInLayoutProps = {
   heading: string
@@ -141,6 +160,7 @@ export const SignInLayout = ({
   }, [])
 
   useEffect(() => {
+    if (!IS_PLATFORM) return
     // Weighted random selection
     // Calculate total weight (default weight is fallbackWeight for tweets without weight specified)
     const fallbackWeight = 1
@@ -281,6 +301,7 @@ export const SignInLayout = ({
           </main>
 
           <aside className="flex-col items-center justify-center flex-1 shrink hidden basis-1/4 xl:flex">
+            {!IS_PLATFORM && <SelfHostedHighlights />}
             {quote !== null && showTestimonial && (
               <div className="relative flex flex-col gap-6">
                 <div className="absolute select-none -top-12 -left-11">
