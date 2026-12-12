@@ -18,6 +18,11 @@ export type AnalyticsResult = {
   [key: string]: any
 }
 
+/** Whether this deployment has log analytics (Logflare) to query. */
+export function analyticsConfigured(): boolean {
+  return !!PROJECT_ANALYTICS_URL && !!process.env.LOGFLARE_PRIVATE_ACCESS_TOKEN
+}
+
 /**
  * Retrieves analytics data from Logflare.
  *

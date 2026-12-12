@@ -39,6 +39,8 @@ type ServiceData = {
 export type ServiceHealthTableProps = {
   services: ServiceConfig[]
   serviceData: Record<string, ServiceData>
+  /** Self-hosted without log analytics (or the request failed): show a note, not empty charts */
+  isUnavailable?: boolean
   onBarClick: (service: ServiceConfig) => (datum: LogsBarChartDatum) => void
   datetimeFormat: string
 }
@@ -195,9 +197,26 @@ const ServiceCell = ({
 export const ServiceHealthTable = ({
   services,
   serviceData,
+  isUnavailable = false,
   onBarClick,
   datetimeFormat,
 }: ServiceHealthTableProps) => {
+  if (isUnavailable) {
+    return (
+      <div>
+        <h2 className="heading-section mb-4">Service Health</h2>
+        <Card>
+          <CardContent>
+            <p className="text-sm text-foreground-light">
+              Service health is not available. It is built from the project's logs, and log
+              analytics are not set up for this project or did not respond.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
   return (
     <div>
       <h2 className="heading-section mb-4">Service Health</h2>

@@ -237,6 +237,7 @@ export const ObservabilityOverview = () => {
             logsUrl: service.logsUrl,
           }))}
           serviceData={overviewData.services}
+          isUnavailable={overviewData.isUnavailable}
           onBarClick={handleBarClick}
           datetimeFormat={datetimeFormat}
         />
