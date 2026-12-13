@@ -40,6 +40,8 @@ export type ServiceHealthData = {
   eventChartData: LogsBarChartDatum[]
   isLoading: boolean
   error: unknown | null
+  /** Self-hosted without log analytics, or the service-health request failed */
+  isUnavailable: boolean
   refresh: () => void
 }
 
@@ -136,6 +138,7 @@ const useServiceHealthQuery = ({
     eventChartData,
     isLoading: queryResult.isLoading,
     error: queryResult.error,
+    isUnavailable: queryResult.isError || queryResult.data?.unavailable === true,
     refresh: queryResult.refetch,
   }
 }
@@ -173,11 +176,13 @@ export const useServiceHealthMetrics = (
   const aggregated = useMemo(() => calculateAggregatedMetrics(Object.values(services)), [services])
 
   const isLoading = Object.values(services).some((s) => s.isLoading)
+  const isUnavailable = Object.values(services).some((s) => s.isUnavailable)
 
   return {
     services,
     aggregated,
     isLoading,
+    isUnavailable,
     endDate,
   }
 }

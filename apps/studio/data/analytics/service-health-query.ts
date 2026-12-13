@@ -27,6 +27,8 @@ export type ServiceHealthResultRow = {
 export type ProjectServiceHealthResponse = {
   error?: string | null
   result?: ServiceHealthResultRow[]
+  /** Self-hosted without log analytics: there is no service health to show. */
+  unavailable?: boolean
 }
 
 export type ServiceHealthVariables = {

@@ -41,6 +41,8 @@ export type OverviewData = {
     overallSuccessRate: number
   }
   isLoading: boolean
+  /** No service health to show (self-hosted without log analytics, or the request failed) */
+  isUnavailable?: boolean
 }
 
 export const calculateErrorRate = (data: LogsBarChartDatum[]): number => {
