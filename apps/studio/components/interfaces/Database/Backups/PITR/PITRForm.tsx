@@ -28,6 +28,12 @@ type Props = {
   earliestAvailableBackupUnix: number
   latestAvailableBackupUnix: number
   disabled?: boolean
+  /**
+   * The selected time, when the caller keeps it (unix seconds). The form's own state starts at
+   * the latest backup, so a remount would silently move a time the user entered to "now".
+   */
+  selectedUnix?: number
+  onSelectedUnixChange?: (unix: number) => void
 }
 
 export function PITRForm({
@@ -35,6 +41,8 @@ export function PITRForm({
   earliestAvailableBackupUnix,
   latestAvailableBackupUnix,
   disabled = false,
+  selectedUnix: controlledUnix,
+  onSelectedUnixChange,
 }: Props) {
   const [selectedTimezone, setSelectedTimezone] = useState<Timezone>(getClientTimezone())
   const earliestAvailableBackup = getRestoreDate(
@@ -56,7 +64,9 @@ export function PITRForm({
     latestAvailableBackup.date()
   )
 
-  const [selectedUnix, setSelectedUnix] = useState(latestAvailableBackupUnix)
+  const [ownUnix, setOwnUnix] = useState(latestAvailableBackupUnix)
+  const selectedUnix = controlledUnix ?? ownUnix
+  const setSelectedUnix = onSelectedUnixChange ?? setOwnUnix
 
   const selectedDate = getRestoreDate(selectedUnix, selectedTimezone.utc[0])
   const selectedCalendarDate = new Date(

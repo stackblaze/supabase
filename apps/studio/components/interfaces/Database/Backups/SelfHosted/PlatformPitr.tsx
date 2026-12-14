@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import dayjs from 'dayjs'
 import { Loader2Icon } from 'lucide-react'
+import { parseAsInteger, useQueryState } from 'nuqs'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Badge, Button, Card, CardContent, Switch } from 'ui'
@@ -60,7 +61,9 @@ export const PlatformPitr = () => {
   const queryClient = useQueryClient()
   const [pending, setPending] = useState<PendingPitr | undefined>(() => readPendingPitr())
   const [retention, setRetention] = useState<number>()
-  const [picking, setPicking] = useState(false)
+  // The time being picked lives in the URL, not in the form: a remount of the page (the layout
+  // re-renders once branches and lints load) would otherwise reset it to "now" without a word.
+  const [restoreTo, setRestoreTo] = useQueryState('restoreTo', parseAsInteger)
   const [confirm, setConfirm] = useState<{ unix: number; label: string; utc: string }>()
 
   const status = useQuery({
@@ -99,7 +102,7 @@ export const PlatformPitr = () => {
       savePendingPitr(p)
       setPending(p)
       setConfirm(undefined)
-      setPicking(false)
+      setRestoreTo(null)
       toast.success(result.message)
       queryClient.invalidateQueries({ queryKey: ['self-hosted', 'platform-pitr'] })
     },
@@ -251,11 +254,11 @@ export const PlatformPitr = () => {
               <Admonition type="default" title="No restore point yet">
                 The first base backup is still running; restores are possible once it finishes.
               </Admonition>
-            ) : !picking ? (
+            ) : restoreTo === null ? (
               <Button
                 variant="default"
                 disabled={!!running && !finished}
-                onClick={() => setPicking(true)}
+                onClick={() => setRestoreTo(windowUnix.latest)}
               >
                 Start a restore
               </Button>
@@ -263,6 +266,8 @@ export const PlatformPitr = () => {
               <PITRForm
                 earliestAvailableBackupUnix={windowUnix.earliest}
                 latestAvailableBackupUnix={windowUnix.latest}
+                selectedUnix={restoreTo}
+                onSelectedUnixChange={setRestoreTo}
                 disabled={restore.isPending}
                 onSubmit={(p) =>
                   setConfirm({
